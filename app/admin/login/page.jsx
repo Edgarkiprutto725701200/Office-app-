@@ -15,17 +15,18 @@ export default function AdminLoginPage() {
     setLoading(true)
     setError('')
 
-    // Small delay for UX feel
     await new Promise((resolve) => setTimeout(resolve, 800))
 
-    // Check admin secret code
     if (adminCode !== ADMIN_SECRET) {
       setError('Invalid admin access code!')
       setLoading(false)
       return
     }
 
-    // Code is correct - go to dashboard
+    // ✅ Save admin session in localStorage
+    localStorage.setItem('adminAuth', 'true')
+    localStorage.setItem('adminName', 'Edgar')
+
     router.push('/admin/dashboard')
     setLoading(false)
   }
@@ -79,7 +80,6 @@ export default function AdminLoginPage() {
         )}
 
         <form onSubmit={handleLogin}>
-
           {/* Admin Access Code ONLY */}
           <div className="mb-6">
             <label className="block text-gray-700
@@ -92,8 +92,7 @@ export default function AdminLoginPage() {
               onChange={(e) => setAdminCode(e.target.value)}
               className="w-full border-2 border-gray-300 p-3
               rounded-lg text-gray-900 font-medium
-              focus:border-red-500 focus:outline-none
-              bg-gray-50"
+              focus:border-red-500 focus:outline-none bg-gray-50"
               placeholder="Enter admin access code"
               required
               autoFocus

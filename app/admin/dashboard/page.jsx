@@ -18,25 +18,19 @@ export default function AdminDashboard() {
     fetchData()
   }, [])
 
-  const checkAuth = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      router.push('/login')
-    } else {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('full_name, role')
-        .eq('email', user.email)
-        .single()
-      
-      if (profile?.role !== 'admin') {
-        router.push('/member/dashboard')
-      }
-      setAdminName(profile?.full_name)
+  const checkAuth = () => {
+    // ✅ Check localStorage instead of Supabase
+    const adminAuth = localStorage.getItem('adminAuth')
+    if (!adminAuth) {
+      router.push('/admin/login')
+      return
     }
+    const name = localStorage.getItem('adminName')
+    setAdminName(name || 'Admin')
   }
 
   const fetchData = async () => {
+    // ✅ Just fetch data directly
     const { data: membersData } = await supabase
       .from('profiles')
       .select('*')
@@ -66,17 +60,19 @@ export default function AdminDashboard() {
     setLoading(false)
   }
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    router.push('/login')
+  const handleLogout = () => {
+    // ✅ Clear localStorage
+    localStorage.removeItem('adminAuth')
+    localStorage.removeItem('adminName')
+    router.push('/admin/login')
   }
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center 
+      <div className="min-h-screen flex items-center
       justify-center bg-gray-100">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 
+          <div className="animate-spin rounded-full h-12 w-12
           border-b-2 border-blue-600 mx-auto mb-4"></div>
           <p className="text-gray-600">Loading...</p>
         </div>
@@ -90,7 +86,7 @@ export default function AdminDashboard() {
       {/* Navbar */}
       <nav className="bg-blue-600 text-white shadow-lg">
         <div className="p-4 flex justify-between items-center">
-          
+
           {/* Logo */}
           <div className="flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg"
@@ -160,7 +156,7 @@ export default function AdminDashboard() {
           {/* Mobile Hamburger */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="md:hidden bg-white text-blue-600 
+            className="md:hidden bg-white text-blue-600
             p-2 rounded-lg"
           >
             {menuOpen ? (
@@ -185,9 +181,9 @@ export default function AdminDashboard() {
 
         {/* Mobile Dropdown Menu */}
         {menuOpen && (
-          <div className="md:hidden bg-blue-700 px-4 pb-4 
+          <div className="md:hidden bg-blue-700 px-4 pb-4
           flex flex-col gap-2">
-            <p className="text-blue-200 text-sm py-2 
+            <p className="text-blue-200 text-sm py-2
             border-b border-blue-500">
               👤 Welcome, {adminName}
             </p>
@@ -197,7 +193,7 @@ export default function AdminDashboard() {
                 setMenuOpen(false)
               }}
               className="bg-white text-blue-600 px-4 py-3
-              rounded-lg font-semibold flex items-center 
+              rounded-lg font-semibold flex items-center
               justify-between"
             >
               <span>👥 Approvals</span>
@@ -214,7 +210,7 @@ export default function AdminDashboard() {
                 setMenuOpen(false)
               }}
               className="bg-white text-blue-600 px-4 py-3
-              rounded-lg font-semibold flex items-center 
+              rounded-lg font-semibold flex items-center
               justify-between"
             >
               <span>💡 Suggestions</span>
@@ -239,8 +235,9 @@ export default function AdminDashboard() {
       {/* Main Content */}
       <div className="p-4 md:p-6">
 
-        {/* Stats Cards - 3 columns on mobile too but compact */}
-        <div className="grid grid-cols-3 gap-3 md:gap-6 mb-4 md:mb-6">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-3 gap-3 md:gap-6 
+        mb-4 md:mb-6">
 
           {/* Total Members */}
           <div className="bg-white p-3 md:p-6 rounded-2xl
@@ -248,11 +245,11 @@ export default function AdminDashboard() {
             <p className="text-gray-500 text-xs md:text-sm">
               Total Members
             </p>
-            <h2 className="text-3xl md:text-4xl font-bold 
+            <h2 className="text-3xl md:text-4xl font-bold
             text-blue-600 mt-1">
               {members.length}
             </h2>
-            <p className="text-gray-400 text-xs mt-1 
+            <p className="text-gray-400 text-xs mt-1
             hidden md:block">
               Approved members
             </p>
@@ -268,7 +265,7 @@ export default function AdminDashboard() {
             text-green-500 mt-1">
               {checkins.length}
             </h2>
-            <p className="text-gray-400 text-xs mt-1 
+            <p className="text-gray-400 text-xs mt-1
             hidden md:block">
               Checked in today
             </p>
@@ -284,7 +281,7 @@ export default function AdminDashboard() {
             text-red-500 mt-1">
               {members.length - checkins.length}
             </h2>
-            <p className="text-gray-400 text-xs mt-1 
+            <p className="text-gray-400 text-xs mt-1
             hidden md:block">
               Not checked in
             </p>
@@ -303,8 +300,8 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-3">
               <span className="text-2xl">⏳</span>
               <div>
-                <p className="font-bold text-yellow-700 text-sm
-                md:text-base">
+                <p className="font-bold text-yellow-700 
+                text-sm md:text-base">
                   {pendingCount} Member(s) Waiting Approval!
                 </p>
                 <p className="text-yellow-600 text-xs md:text-sm">
@@ -319,9 +316,9 @@ export default function AdminDashboard() {
         )}
 
         {/* Members - Card view on mobile, Table on desktop */}
-        <div className="bg-white rounded-2xl shadow-md 
+        <div className="bg-white rounded-2xl shadow-md
         p-4 md:p-6 mb-4 md:mb-6">
-          <h2 className="text-lg md:text-xl font-bold 
+          <h2 className="text-lg md:text-xl font-bold
           text-gray-800 mb-4">
             👥 All Members ({members.length})
           </h2>
@@ -330,9 +327,9 @@ export default function AdminDashboard() {
           <div className="md:hidden space-y-3">
             {members.map((member, index) => (
               <div key={member.id}
-                className="border border-gray-200 rounded-xl 
+                className="border border-gray-200 rounded-xl
                 p-3 bg-gray-50">
-                <div className="flex justify-between 
+                <div className="flex justify-between
                 items-start mb-2">
                   <div>
                     <p className="font-bold text-gray-800">
@@ -380,7 +377,8 @@ export default function AdminDashboard() {
                     <td className="p-3 text-gray-500">
                       {index + 1}
                     </td>
-                    <td className="p-3 font-semibold text-gray-800">
+                    <td className="p-3 font-semibold 
+                    text-gray-800">
                       {member.full_name}
                     </td>
                     <td className="p-3 text-gray-600">
@@ -411,7 +409,7 @@ export default function AdminDashboard() {
 
         {/* Checkins - Card view on mobile, Table on desktop */}
         <div className="bg-white rounded-2xl shadow-md p-4 md:p-6">
-          <h2 className="text-lg md:text-xl font-bold 
+          <h2 className="text-lg md:text-xl font-bold
           text-gray-800 mb-4">
             ✅ Today's Check-ins ({checkins.length})
           </h2>
@@ -419,7 +417,9 @@ export default function AdminDashboard() {
           {checkins.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-4xl mb-2">📭</p>
-              <p className="text-gray-400">No check-ins yet today</p>
+              <p className="text-gray-400">
+                No check-ins yet today
+              </p>
             </div>
           ) : (
             <>
@@ -428,7 +428,8 @@ export default function AdminDashboard() {
                 {checkins.map((checkin, index) => (
                   <div key={checkin.id}
                     className="border border-gray-200 rounded-xl
-                    p-3 bg-green-50 flex justify-between items-center">
+                    p-3 bg-green-50 flex justify-between 
+                    items-center">
                     <div>
                       <p className="font-bold text-gray-800">
                         {index + 1}. {checkin.profiles?.full_name}
@@ -437,7 +438,8 @@ export default function AdminDashboard() {
                         ✅ Checked in
                       </p>
                     </div>
-                    <span className="text-gray-600 text-sm font-medium">
+                    <span className="text-gray-600 text-sm 
+                    font-medium">
                       🕐 {new Date(checkin.check_in_time)
                         .toLocaleTimeString([], {
                           hour: '2-digit',
@@ -467,7 +469,8 @@ export default function AdminDashboard() {
                         <td className="p-3 text-gray-500">
                           {index + 1}
                         </td>
-                        <td className="p-3 font-semibold text-gray-800">
+                        <td className="p-3 font-semibold 
+                        text-gray-800">
                           {checkin.profiles?.full_name}
                         </td>
                         <td className="p-3 text-gray-600">
@@ -482,7 +485,6 @@ export default function AdminDashboard() {
             </>
           )}
         </div>
-
       </div>
     </div>
   )
