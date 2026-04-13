@@ -1,11 +1,8 @@
- 'use client'
+'use client'
 import { useState } from 'react'
-import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 
 export default function AdminLoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [adminCode, setAdminCode] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -18,38 +15,17 @@ export default function AdminLoginPage() {
     setLoading(true)
     setError('')
 
-    // Check admin secret code first
+    // Small delay for UX feel
+    await new Promise((resolve) => setTimeout(resolve, 800))
+
+    // Check admin secret code
     if (adminCode !== ADMIN_SECRET) {
       setError('Invalid admin access code!')
       setLoading(false)
       return
     }
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    })
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-      return
-    }
-
-    // Check if user is actually admin
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role, status')
-      .eq('email', email)
-      .single()
-
-    if (profile?.role !== 'admin') {
-      await supabase.auth.signOut()
-      setError('You are not authorized as admin!')
-      setLoading(false)
-      return
-    }
-
+    // Code is correct - go to dashboard
     router.push('/admin/dashboard')
     setLoading(false)
   }
@@ -79,8 +55,8 @@ export default function AdminLoginPage() {
               stroke="currentColor">
               <path strokeLinecap="round"
                 strokeLinejoin="round" strokeWidth={2}
-                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 
-                2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 
+                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2
+                2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002
                 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
           </div>
@@ -94,6 +70,7 @@ export default function AdminLoginPage() {
           Restricted - Authorized Personnel Only
         </p>
 
+        {/* Error Message */}
         {error && (
           <div className="bg-red-100 text-red-600 p-3
           rounded-lg mb-4 text-sm font-medium">
@@ -103,8 +80,8 @@ export default function AdminLoginPage() {
 
         <form onSubmit={handleLogin}>
 
-          {/* Admin Secret Code */}
-          <div className="mb-4">
+          {/* Admin Access Code ONLY */}
+          <div className="mb-6">
             <label className="block text-gray-700
             font-semibold mb-2">
               🔐 Admin Access Code
@@ -115,61 +92,54 @@ export default function AdminLoginPage() {
               onChange={(e) => setAdminCode(e.target.value)}
               className="w-full border-2 border-gray-300 p-3
               rounded-lg text-gray-900 font-medium
-              focus:border-red-500 focus:outline-none"
+              focus:border-red-500 focus:outline-none
+              bg-gray-50"
               placeholder="Enter admin access code"
               required
+              autoFocus
             />
           </div>
 
-          {/* Email */}
-          <div className="mb-4">
-            <label className="block text-gray-700
-            font-semibold mb-2">
-              Email Address
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full border-2 border-gray-300 p-3
-              rounded-lg text-gray-900 font-medium
-              focus:border-red-500 focus:outline-none"
-              placeholder="Enter admin email"
-              required
-            />
-          </div>
-
-          {/* Password */}
-          <div className="mb-6">
-            <label className="block text-gray-700
-            font-semibold mb-2">
-              Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full border-2 border-gray-300 p-3
-              rounded-lg text-gray-900 font-medium
-              focus:border-red-500 focus:outline-none"
-              placeholder="Enter your password"
-              required
-            />
-          </div>
-
+          {/* Login Button */}
           <button
             type="submit"
             disabled={loading}
             className="w-full bg-red-600 text-white p-3
             rounded-lg hover:bg-red-700 font-bold
             text-lg transition duration-200
-            disabled:opacity-50"
+            disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Verifying...' : '🔐 Admin Login'}
+            {loading ? (
+              <span className="flex items-center justify-center gap-2">
+                <svg className="animate-spin h-5 w-5 text-white"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12"
+                    r="10" stroke="currentColor" strokeWidth="4"/>
+                  <path className="opacity-75" fill="currentColor"
+                    d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                Verifying...
+              </span>
+            ) : (
+              '🔐 Admin Login'
+            )}
           </button>
         </form>
 
-        <p className="text-center text-gray-400 text-xs mt-6">
+        {/* Back to Member Login */}
+        <p className="text-center text-gray-500 text-sm mt-4">
+          Not an admin?{' '}
+          <span
+            onClick={() => router.push('/login')}
+            className="text-red-600 font-semibold
+            cursor-pointer hover:underline"
+          >
+            Member Login
+          </span>
+        </p>
+
+        <p className="text-center text-gray-400 text-xs mt-4">
           © 2024 Group Management App - Admin Portal
         </p>
       </div>
