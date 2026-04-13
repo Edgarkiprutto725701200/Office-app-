@@ -31,6 +31,16 @@ export default function LoginPage() {
         .eq('email', email)
         .single()
 
+      // Block admins from member login
+      if (profile?.role === 'admin') {
+        await supabase.auth.signOut()
+        setError(
+          'Please use the Admin login page!'
+        )
+        setLoading(false)
+        return
+      }
+
       // Block pending members
       if (profile?.status === 'pending') {
         await supabase.auth.signOut()
@@ -51,12 +61,8 @@ export default function LoginPage() {
         return
       }
 
-      // Redirect based on role
-      if (profile?.role === 'admin') {
-        router.push('/admin/dashboard')
-      } else {
-        router.push('/member/dashboard')
-      }
+      // Only members get here
+      router.push('/member/dashboard')
       setLoading(false)
     }
   }
@@ -100,7 +106,7 @@ export default function LoginPage() {
           Group Management
         </h1>
         <p className="text-center text-gray-500 mb-6 text-sm">
-          Sign in to your account
+          Member Sign In
         </p>
 
         <form onSubmit={handleLogin}>
